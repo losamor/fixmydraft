@@ -29,7 +29,7 @@ export async function onRequest({request, env}) {
   if(!data||typeof data.text!=='string'||!data.text.trim()||data.text.length>12000) return response({error:'Enter between 1 and 12,000 characters.'},400);
   if(!['correct','rewrite'].includes(data.mode)) return response({error:'Unknown editing mode.'},400);
   if(data.mode==='rewrite'&&!Object.hasOwn(styles,data.tone)) return response({error:'Unknown writing style.'},400);
-  if(!env.GROQ_API_KEY) return response({error:'AI is not connected yet. Add GROQ_API_KEY in your Cloudflare Pages settings and redeploy.'},503);
+  if(!env.GROQ_API_KEY) return response({error:'The writing service is temporarily unavailable. Please try again later.'},503);
   const instruction=data.mode==='correct'
     ? 'Correct only grammar, spelling, punctuation, and clearly awkward wording. Make minimal changes; preserve the author’s voice, structure and vocabulary.'
     : styles[data.tone];
@@ -41,9 +41,9 @@ export async function onRequest({request, env}) {
       signal:AbortSignal.timeout(55000)
     });
     if(!result.ok){
-      if(result.status===429)return response({error:'Groq’s usage limit has been reached. Wait a little and try again.'},429);
-      if(result.status===401||result.status===403)return response({error:'Groq rejected the configured credentials. Check your API key and model access.'},502);
-      return response({error:'Groq could not complete the edit. Check model availability or try again.'},502);
+      if(result.status===429)return response({error:'We’re a little busy right now. Please try again in a moment.'},429);
+      if(result.status===401||result.status===403)return response({error:'The writing service is temporarily unavailable. Please try again later.'},502);
+      return response({error:'We could not complete your edit. Please try again.'},502);
     }
     const payload=await result.json(),choice=payload.choices?.[0],text=choice?.message?.content;
     if(choice?.finish_reason==='length') return response({error:'The result exceeded the model’s output limit. Try a shorter passage.'},502);

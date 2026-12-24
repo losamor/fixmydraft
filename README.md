@@ -1,29 +1,21 @@
-# Light AI
+# Fix My Draft v2
 
-A framework-free writing editor and Cloudflare Pages Function. No database or accounts.
+## Existing Cloudflare Pages project
+Upload/overwrite the files from this ZIP in the root of the existing GitHub repo. Keep the Pages build output directory `public` and the existing encrypted `GROQ_API_KEY` secret. No new Groq key needed. Cloudflare will rebuild automatically. The application uses Groq (not xAI Grok).
 
-## Deploy on Cloudflare Pages (GitHub)
-1. Extract this ZIP. Upload the **contents** of the extracted folder (including public/ and functions/) to the root of a new GitHub repository. Do not commit your Groq key.
-2. In Cloudflare Dashboard, choose Workers & Pages → Create application → Pages → Connect to Git (or Import an existing Git repository). Select the repository and branch.
-3. Framework preset: None. Build command: leave empty. Build output directory: **public**. Root directory: repository root. Deploy.
-4. Open the Pages project → Settings → Variables and Secrets → Add. Set the name exactly to **GROQ_API_KEY**, paste your Groq API key as its value, choose Encrypt/Secret, and save in Production. Set the same secret separately for Preview only if you use preview deployments.
-5. Redeploy from Deployments (retry the latest deployment or trigger a fresh commit).
-6. Open your Pages URL. Paste a sentence, click Fix my text, and try Rewrite → Professional. If you receive a configuration error, check the secret and redeploy.
+## Enable Draft Pack leads
+1. In the Cloudflare dashboard, open D1 SQL Database and create `fixmydraft-leads`.
+2. Open its Console and run the SQL in `leads.sql`. 
+3. Go to Workers & Pages > fixmydraft > Settings > Bindings > Add > D1 database. Name the binding `LEADS_DB` and select `fixmydraft-leads`. Apply to Production; apply to Preview separately if needed.
+4. Redeploy. Use your own test email to download a Draft Pack after generating an improved draft.
+5. Open the D1 console and execute:
+   `SELECT email, source, marketing_opt_in, first_requested_at, last_requested_at, download_count FROM draft_pack_leads ORDER BY last_requested_at DESC;`
+   You can view your leads there. Leads are deduplicated by email. This table records a request, not a verified email address or proof the document was saved successfully. No drafts are stored. Marketing opt-in is separate and unchecked by default. Before emailing, use a verified/double opt-in mailing flow, provide an unsubscribe option, and respect the latest preference. The app does not send emails itself.
+6. Configure rate limiting for POST /api/rewrite and /api/leads before public promotion; these anonymous endpoints are otherwise open to quota abuse. Optional Turnstile can help. Review the privacy notice and retention practices before launch.
 
-Use Git integration (or Wrangler CLI); dashboard drag-and-drop does not reliably support Pages Functions. Your API key belongs only in Cloudflare's encrypted server-side secret, never in HTML, GitHub or browser storage.
+Without LEADS_DB the main editor remains functional; plain text download and copy are un-gated. The Word export is generated locally only after the lead endpoint confirms a successful record.
 
-## Local development
-Install Node.js, then run npm install. Create a **.dev.vars** file containing GROQ_API_KEY=your_actual_key (do not commit it). Run npm run dev and open the URL printed by Wrangler. npm test runs API handler tests with mocked Groq.
+## Local tests
+Run `npm test`. The backend tests mock Groq and D1. For actual AI requests, configure `GROQ_API_KEY` in a local .dev.vars file or the dashboard. Never commit secrets.
 
-## Model and limits
-Default: openai/gpt-oss-20b. Optionally set GROQ_MODEL as a normal Cloudflare variable to a supported Groq chat model. The editor limits inputs to 12,000 characters; upstream token limits and account quotas also apply. AI output may contain errors; review it before publishing.
- 
-## Public launch
-The key stays server-side, but this is an intentionally anonymous endpoint. Origin and payload checks do not prevent all bots or quota abuse. Before promoting it publicly, configure Cloudflare rate limiting for /api/rewrite, set Groq account usage controls, and consider Turnstile if abuse occurs. The app does not store drafts or rewrite results on the server; requests are sent to Groq for processing, subject to its privacy and retention terms. Keep confidential text out of the editor unless your Groq account settings permit it.
-
-## Files
-- public/index.html: full UI
-- public/_headers: security headers
-- functions/api/rewrite.js: secure server endpoint
-- tests/rewrite.test.js: mocked tests
-- package.json: developer scripts
+Fonts are Urbanist and Public Sans from Google Fonts; the UI falls back to sans-serif if unavailable. The favicon is a local SVG.
