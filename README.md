@@ -19,3 +19,7 @@ Without LEADS_DB the main editor remains functional; plain text download and cop
 Run `npm test`. The backend tests mock Groq and D1. For actual AI requests, configure `GROQ_API_KEY` in a local .dev.vars file or the dashboard. Never commit secrets.
 
 Fonts are Urbanist and Public Sans from Google Fonts; the UI falls back to sans-serif if unavailable. The favicon is a local SVG.
+
+## V3 — Limits and natural writing
+Both browser and server enforce 20–1,000 words and a maximum of 12,000 characters per request, in all editing modes. The editor displays the character limit; word-limit errors appear after submission. The Groq prompt preserves voice, avoids formulaic phrases, and uses a 5,000-token completion ceiling. Results are still AI-generated and no detection outcome is guaranteed.
+Optional: set a normal Cloudflare variable named `GROQ_AVOID_PHRASES` to a comma-separated list of additional phrases you want the model to avoid introducing. Existing terms may be preserved when necessary for meaning or technical accuracy. This is a prompting preference, not a guaranteed word filter.
