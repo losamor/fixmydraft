@@ -13,7 +13,7 @@ assert.equal((await onRequest({request:new Request('https://light-ai.example/api
 test('server sends key only to Groq and returns edited text',async(t)=>{
 const original=globalThis.fetch;t.after(()=>globalThis.fetch=original);
 globalThis.fetch=async(url,options)=>{assert.equal(url,'https://api.groq.com/openai/v1/chat/completions');assert.equal(options.headers.Authorization,'Bearer test-key');const parsed=JSON.parse(options.body);assert.equal(parsed.model,'openai/gpt-oss-20b');assert.equal(parsed.messages[1].content,body.text);assert.match(parsed.messages[0].content,/delve/);return Response.json({choices:[{message:{content:'We were happy.'},finish_reason:'stop'}]})};
-const res=await onRequest({request:req(body),env:{GROQ_API_KEY:'test-key'}});assert.equal(res.status,200);assert.deepEqual(await res.json(),{result:'We were happy.'});
+const res=await onRequest({request:req(body),env:{GROQ_API_KEY:'test-key'}});assert.equal(res.status,200);assert.deepEqual(await res.json(),{result:'We were happy.',provider:'Groq'});
 });
 test('handles rate limits and truncation',async(t)=>{
 const original=globalThis.fetch;t.after(()=>globalThis.fetch=original);
@@ -27,4 +27,42 @@ const env={GROQ_API_KEY:'test',GROQ_AVOID_PHRASES:'synergy'};
 for(const n of [1,19,1001]){const res=await onRequest({request:req({...body,text:Array(n).fill('word').join(' ')}),env});assert.equal(res.status,400)}
 for(const n of [20,1000]){const res=await onRequest({request:req({...body,text:Array(n).fill('word').join(' ')}),env});assert.equal(res.status,200)}
 assert.equal(calls,2)
+});
+function eligibleReq(body,country='NG'){const r=req({...body,geminiProfessional:true});Object.defineProperty(r,'cf',{value:{country}});return r}
+const dual={GROQ_API_KEY:'groq-key',GEMINI_API_KEY:'gemini-key'};
+test('Gemini handles eligible professional edits, keeps keys server side',async(t)=>{
+const original=globalThis.fetch;t.after(()=>globalThis.fetch=original);
+globalThis.fetch=async(url,options)=>{
+assert.equal(url,'https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent');assert.equal(options.headers['x-goog-api-key'],'gemini-key');
+const data=JSON.parse(options.body);assert.equal(data.contents[0].parts[0].text,body.text);assert.match(data.systemInstruction.parts[0].text,/delve/);
+return Response.json({candidates:[{finishReason:'STOP',content:{parts:[{text:'hidden thought',thought:true},{text:'Edited draft'}]}}]});
+};
+const res=await onRequest({request:eligibleReq(body),env:dual});
+assert.deepEqual(await res.json(),{result:'Edited draft',provider:'Gemini'});
+});
+test('Groq fallback for Gemini rate limits and service failures',async(t)=>{
+const original=globalThis.fetch;t.after(()=>globalThis.fetch=original);
+for(const status of [429,503,403]){
+let calls=[];globalThis.fetch=async(url)=>{calls.push(url);return url.includes('googleapis')?Response.json({error:{}},{status}):Response.json({choices:[{message:{content:'Fallback result'},finish_reason:'stop'}]})};
+const res=await onRequest({request:eligibleReq(body),env:dual});assert.equal(res.status,200);assert.deepEqual(await res.json(),{result:'Fallback result',provider:'Groq'});assert.equal(calls.length,2);
+}
+});
+test('No Gemini without adult professional opt-in and eligible region',async(t)=>{
+const original=globalThis.fetch;t.after(()=>globalThis.fetch=original);
+globalThis.fetch=async(url)=>{assert.match(url,/api\.groq\.com/);return Response.json({choices:[{message:{content:'Groq edit'},finish_reason:'stop'}]})};
+for(const request of [req(body),eligibleReq(body,'GB'),eligibleReq(body,'DE'),eligibleReq(body,'XX')]){assert.equal((await onRequest({request,env:dual})).status,200)}
+});
+test('Does not bypass Gemini safety blocks or truncation',async(t)=>{
+const original=globalThis.fetch;t.after(()=>globalThis.fetch=original);
+for(const [payload,expected] of [[{promptFeedback:{blockReason:'SAFETY'}},422],[{candidates:[{finishReason:'MAX_TOKENS'}]},502]]){
+let calls=0;globalThis.fetch=async()=>{calls++;return Response.json(payload)};
+assert.equal((await onRequest({request:eligibleReq(body),env:dual})).status,expected);assert.equal(calls,1);
+}
+});
+test('accepts both new tones and includes their distinct instructions',async(t)=>{
+const original=globalThis.fetch;t.after(()=>globalThis.fetch=original);
+for(const [tone,expected] of [['Olde English',/Shakespeare-inspired/],['Office Groupchat',/Slack, Teams or WhatsApp/]]){
+globalThis.fetch=async(url,options)=>{const parsed=JSON.parse(options.body);assert.match(parsed.messages[0].content,expected);return Response.json({choices:[{message:{content:'Edited draft'},finish_reason:'stop'}]})};
+const res=await onRequest({request:req({...body,mode:'rewrite',tone}),env:{GROQ_API_KEY:'test'}});assert.equal(res.status,200);
+}
 });
