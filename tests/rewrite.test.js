@@ -66,3 +66,27 @@ globalThis.fetch=async(url,options)=>{const parsed=JSON.parse(options.body);asse
 const res=await onRequest({request:req({...body,mode:'rewrite',tone}),env:{GROQ_API_KEY:'test'}});assert.equal(res.status,200);
 }
 });
+test('all seven languages are validated and passed to the selected provider',async(t)=>{
+const original=globalThis.fetch;t.after(()=>globalThis.fetch=original);
+const languages={en:'English',es:'Spanish',fr:'French',it:'Italian',de:'German',pt:'Portuguese',ru:'Russian'};
+let expected='English';
+globalThis.fetch=async(url,opts)=>{
+const body=JSON.parse(opts.body);
+const sys=url.includes('googleapis')?body.systemInstruction.parts[0].text:body.messages[0].content;
+assert.ok(sys.includes('Write the entire edited result in '+expected+'.'),sys);
+return url.includes('googleapis')?Response.json({candidates:[{finishReason:'STOP',content:{parts:[{text:'Edited draft'}]}}]}):Response.json({choices:[{message:{content:'Edited draft'},finish_reason:'stop'}]});
+};
+for(const [language,name] of Object.entries(languages)){
+expected=name;
+assert.equal((await onRequest({request:req({...body,language}),env:dual})).status,200);
+assert.equal((await onRequest({request:eligibleReq({...body,language}),env:dual})).status,200);
+}
+});
+test('rejects unsupported languages and Olde English with non-English output',async(t)=>{
+const original=globalThis.fetch;t.after(()=>globalThis.fetch=original);
+let calls=0;globalThis.fetch=async()=>{calls++;throw Error('Unexpected request')};
+for(const data of [{...body,language:'xx'},{...body,language:'__proto__'},{...body,language:'es',mode:'rewrite',tone:'Olde English'}]){
+assert.equal((await onRequest({request:req(data),env:dual})).status,400);
+}
+assert.equal(calls,0);
+});
