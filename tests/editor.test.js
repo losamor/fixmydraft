@@ -84,5 +84,15 @@ test('first visit requires terms; standard and optional professional mode are sa
 test('all eight examples are selectable and load distinct full-length drafts with matching mode and tone',async()=>{
  const h=harness(),e=h.els;assert.equal(e.exampleTabs.children.length,8);const seen=new Set();
  for(const button of e.exampleTabs.children){button.click();e.example.click();assert.ok(e.input.value.trim().split(/\s+/).length>=20);seen.add(e.input.value);assert.ok(e.sampleBefore.children.length);assert.ok(e.sampleAfter.children.length)}
- assert.equal(seen.size,8);assert.equal(h.requests.length,0);assert.equal(e.preferredTone.value,'Sales-focused');
+ assert.equal(seen.size,8);assert.equal(h.requests.length,0);assert.equal(e.preferredTone.value,'Sales copy');
+});
+
+test('every example has a matching editor option that sends the correct style to the backend', async()=>{
+ const h=harness(),e=h.els;h.respond(()=>success(fixed,null));
+ const filters=e.preferredTone.options.map(o=>o.value);
+ for(const [i,style] of ['Grammar','Work email','Group chat','Social post','Article','Academic','Customer reply','Sales copy'].entries()){
+   e.exampleTabs.children[i].click();e.example.click();
+   if(i===0){assert.equal(e.tones.hidden,true)}else{assert.ok(filters.includes(style));assert.equal(e.tones.hidden,false);assert.equal(e.preferredTone.value,style)}
+   await e.run.click();assert.equal(h.requests.at(-1).body.mode,i===0?'correct':'rewrite');if(i>0)assert.equal(h.requests.at(-1).body.tone,style);
+ }
 });

@@ -2,7 +2,7 @@
 (function(root){
   'use strict';
   const languages=['en','es','fr','it','de','pt','ru'];
-  const tones=['Natural','Formal','Friendly','Academic','Professional','Persuasive','Conversational','Concise','Creative','Sales-focused','Olde English','Office Groupchat'];
+  const tones=['Natural','Formal','Friendly','Academic','Professional','Persuasive','Conversational','Concise','Creative','Sales-focused','Olde English','Office Groupchat',"Work email","Group chat","Social post","Article","Customer reply","Sales copy"];
   const contexts=['general','email','article','social','work'];
   const variants=['preserve','uk','us'];
   const defaults={language:'en',tone:'Natural',context:'general',variant:'preserve',avoid:''};

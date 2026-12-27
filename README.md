@@ -47,3 +47,6 @@ Homepage displays eight static illustrative examples with precise before/after h
 
 ## V10 — Brand palette
 Primary #CE8147, accent #5C9EAD, background #FEF9EF. Logo, favicon, guide, editor, terms and Draft Pack colors updated. Darker text tones support readability; red/green correction indicators retain their meaning. No functionality or backend changes.
+
+## V11 — Matched examples and filters
+All eight showcase examples now map directly to editor controls (Grammar uses Fix grammar; seven other example labels are exact Rewrite styles). Six format-specific styles have been added to both provider prompts and local preference validation. All 12 previous styles remain available, for 18 Rewrite styles total. Primary buttons use white text. No API key or database changes.

@@ -10,7 +10,13 @@ const styles = {
   Creative: 'Use fresh, engaging phrasing without adding claims, events or facts.',
   'Sales-focused': 'Use compelling, benefit-oriented language without adding promises, claims, urgency or testimonials.',
   'Olde English': 'Playful, readable Shakespeare-inspired Early Modern English: use occasional period diction, such as hath, doth or ere, only where grammatically appropriate. Do not attempt historical Anglo-Saxon Old English, add fictional events, or obscure the message.',
-  'Office Groupchat': 'Make it a friendly, succinct workplace group-chat message suitable for Slack, Teams or WhatsApp. Use natural conversational phrasing, short paragraphs and a direct update or request; avoid stiff email greetings, unnecessary jargon, invented commitments, and excessive emoji.'
+  'Office Groupchat': 'Make it a friendly, succinct workplace group-chat message suitable for Slack, Teams or WhatsApp. Use natural conversational phrasing, short paragraphs and a direct update or request; avoid stiff email greetings, unnecessary jargon, invented commitments, and excessive emoji.',
+  "Work email": "Write a clear, polished workplace email. Keep requests, deadlines and next steps explicit only where supported by the draft. Do not invent a greeting, recipient, sign-off or commitment.",
+  "Group chat": "Write a natural, casual group-chat message, with short sentences and friendly phrasing. Match the original audience and purpose; do not invent slang, emoji, promises or details.",
+  "Social post": "Rewrite as a readable, engaging social media post. Put the main point early, use a natural personal voice and short paragraphs when useful. Do not invent hashtags, links, calls to action or claims.",
+  "Article": "Improve editorial clarity and information flow for an article. Remove filler, use coherent paragraphs, and preserve every substantive point, qualification and existing citation. Do not invent headlines or facts.",
+  "Customer reply": "Write a courteous, empathetic customer-facing reply. Acknowledge the concern, make the existing explanation and next steps clear, and do not invent apologies, refunds, policies, deadlines or commitments.",
+  "Sales copy": "Rewrite marketing, website or advertisement copy with a benefit-first structure and clear, compelling wording. Preserve only the benefits, evidence, offers and calls to action actually present; do not invent urgency, savings or guarantees."
 };
 const languages = {en:'English',es:'Spanish',fr:'French',it:'Italian',de:'German',pt:'Portuguese',ru:'Russian'};
 const contexts={general:'General writing',email:'Email',article:'Article',social:'Social post',work:'Work message'};

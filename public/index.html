@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#FEF9EF">
-<meta name="description" content="Fix My Draft is a free writing editor for grammar correction and rewriting in ten styles.">
+<meta name="description" content="Fix My Draft is a free writing editor for grammar correction and rewriting in eighteen styles.">
 <title>Fix My Draft — Free AI writing editor</title>
 <link rel="icon" type="image/svg+xml" href="favicon.svg">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -60,9 +60,9 @@ body{background:#FEF9EF}
 a,.text-link,.sample-action,.privacy-btn,.preferences summary,.work-button{color:#784320}
 .brand-dot{color:#5C9EAD}
 .intro h1 em,.hero h1 span{color:#B96A33}
-.primary,.cta{background:#CE8147;color:#30251E;box-shadow:0 3px 8px #CE81472b}
-.primary:hover:not(:disabled),.cta:hover{background:#B96A33;color:#20160F}
-.kbd{border-color:#30251E55}
+.primary,.cta{background:#CE8147;color:#fff;font-weight:700;font-size:19px;white-space:normal;text-align:center;box-shadow:0 3px 8px #CE81472b}
+.primary:hover:not(:disabled),.cta:hover{background:#B96A33;color:#fff}
+.kbd{border-color:#ffffff88;background:#784320;color:#fff;opacity:1}
 .seg button.active{color:#784320;background:#fff}
 .sample-tab.active{background:#F6E6D6;color:#784320}
 .sample-comparison article{background:#F9F1E6}
@@ -92,7 +92,7 @@ a,.text-link,.sample-action,.privacy-btn,.preferences summary,.work-button{color
 <div class="showcase-foot"><p id="sampleLesson"></p><button class="sample-action" id="example" type="button">Use this draft <span aria-hidden="true">↗</span></button></div>
 </section>
 <section class="editor" id="editor" aria-label="Writing editor">
-<div class="settings"><div class="editor-heading"><h2>Make it yours.</h2></div><div class="settings-top"><div class="seg" aria-label="Editing mode"><button id="correct" class="active" aria-pressed="true"><span>Fix grammar</span></button><button id="rewrite" aria-pressed="false"><span>Rewrite</span></button></div><div class="tools-right"><label class="language-control" for="language">Output language <span class="select-wrap"><select id="language" aria-label="Output language"><option value="en">English</option><option value="es">Español</option><option value="fr">Français</option><option value="it">Italiano</option><option value="de">Deutsch</option><option value="pt">Português</option><option value="ru">Русский</option></select><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></span></label></div></div><div class="tone-control" id="tones" hidden><label for="preferredTone">Tone</label><span class="select-wrap"><select id="preferredTone" aria-label="Preferred tone"></select><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg></span></div><p class="hint" id="modeHint">Correct errors without rewriting your voice.</p>
+<div class="settings"><div class="editor-heading"><h2>Make it yours.</h2></div><div class="settings-top"><div class="seg" aria-label="Editing mode"><button id="correct" class="active" aria-pressed="true"><span>Fix grammar</span></button><button id="rewrite" aria-pressed="false"><span>Rewrite</span></button></div><div class="tools-right"><label class="language-control" for="language">Output language <span class="select-wrap"><select id="language" aria-label="Output language"><option value="en">English</option><option value="es">Español</option><option value="fr">Français</option><option value="it">Italiano</option><option value="de">Deutsch</option><option value="pt">Português</option><option value="ru">Русский</option></select><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></span></label></div></div><div class="tone-control" id="tones" hidden><label for="preferredTone">Rewrite style</label><span class="select-wrap"><select id="preferredTone" aria-label="Rewrite style"></select><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg></span></div><p class="hint" id="modeHint">Correct errors without rewriting your voice.</p>
 <details class="preferences" id="preferences"><summary><span class="settings-glyph" aria-hidden="true">☷</span><span>Preferences</span><span class="pref-summary" id="prefSummary">Optional · saved on this device</span><svg class="pref-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m6 9 6 6 6-6"/></svg></summary><div class="pref-grid"><label>Writing context<select id="context"><option value="general">General writing</option><option value="email">Email</option><option value="article">Article</option><option value="social">Social post</option><option value="work">Work message</option></select></label><label>English spelling<select id="variant"><option value="preserve">Keep original</option><option value="uk">British English</option><option value="us">American English</option></select></label><label class="avoid-pref">Words or phrases to avoid<input id="avoid" type="text" maxlength="500" placeholder="e.g. delve, game-changer"></label><p class="pref-note">Tone and avoid preferences apply to Rewrite. Drafts are not saved locally.</p><button type="button" class="text-link reset-prefs" id="resetPrefs">Reset preferences</button></div></details></div>
 <div class="panels">
 <div class="panel"><div class="panel-head"><strong>Your draft</strong><div class="actions"><button class="small-btn" id="paste">Paste</button><button class="small-btn" id="clear">Clear</button></div></div><textarea id="input" aria-label="Original text" placeholder="Start with whatever you’ve written. Paste a draft or type here…" maxlength="12000" spellcheck="true"></textarea><div class="panel-foot"><span id="inputWords" class="limit">0 / 1,000 words</span></div></div>
@@ -121,7 +121,7 @@ const demo = PREVIEW;
 const $ = id=>document.getElementById(id);
 const input=$('input'),output=$('output'),run=$('run');
 const languages={en:'English',es:'Spanish',fr:'French',it:'Italian',de:'German',pt:'Portuguese',ru:'Russian'};
-const tones=['Natural','Formal','Friendly','Academic','Professional','Persuasive','Conversational','Concise','Creative','Sales-focused','Olde English','Office Groupchat'];
+const tones=['Natural','Formal','Friendly','Academic','Professional','Persuasive','Conversational','Concise','Creative','Sales-focused','Olde English','Office Groupchat',"Work email","Group chat","Social post","Article","Customer reply","Sales copy"];
 const sample="We was planning to launch our new product next week, but theres a few things we need to sort out first. The team have been working hard and we really hope people likes what we have made.";
 const samples={
 correct:"We were planning to launch our new product next week, but there are a few things we need to sort out first. The team has been working hard, and we really hope people like what we have made.",
@@ -136,7 +136,13 @@ Concise:"We plan to launch our new product next week, once a few issues are reso
 Creative:"Our new product is almost ready to meet the world. We're aiming for next week, with just a few loose ends to tie up. The team's hard work has brought us here, and we can't wait to see what people think.",
 "Sales-focused":"Something new is on the way! We're aiming to launch next week after sorting out a few final details. Our team has worked hard on this product, and we hope you’ll enjoy what we’ve created.",
 "Olde English":"We had purposed to unveil our new work next week, yet a few matters must be set aright ere then. The company hath laboured well, and we trust folk shall take pleasure in that which we have wrought.",
-"Office Groupchat":"Hey team, quick update: we’re aiming to launch next week, but there are a few things to sort out first. Everyone’s been working hard, and we hope people love what we’ve made."
+"Office Groupchat":"Hey team, quick update: we’re aiming to launch next week, but there are a few things to sort out first. Everyone’s been working hard, and we hope people love what we’ve made.",
+"Work email":"We are planning to launch our new product next week, subject to resolving a few outstanding issues. The team has worked hard, and we hope people will appreciate what we have made.",
+"Group chat":"Quick update: we’re planning to launch next week! There are a few things to sort out first, but the team has worked hard and we hope people like what we’ve made.",
+"Social post":"We’re getting ready to launch our new product next week! A few things still need sorting out, but the team has been working hard. We hope you like what we’ve made.",
+"Article":"The team plans to launch its new product next week, once a few remaining issues have been resolved. After working hard on the product, the team hopes it will be well received.",
+"Customer reply":"We’re aiming to launch our new product next week, once we’ve sorted out a few remaining issues. Our team has worked hard on it, and we hope you’ll enjoy what we’ve made.",
+"Sales copy":"Our new product is nearly ready. We’re aiming to launch next week after resolving a few final issues. The team has worked hard, and we hope you’ll enjoy what we’ve made."
 };
 const languageSamples={
 es:'Teníamos previsto lanzar nuestro nuevo producto la próxima semana, pero primero tenemos que resolver algunas cuestiones. El equipo ha trabajado mucho y esperamos que a la gente le guste lo que hemos creado.',
@@ -148,13 +154,13 @@ ru:'Мы планировали представить наш новый про�
 };
 const examples=[
 {label:'Grammar',context:'general',mode:'correct',tone:'Natural',before:sample,after:samples.correct,lesson:'Subject–verb agreement and punctuation, without changing the writer’s voice.'},
-{label:'Work email',context:'email',mode:'rewrite',tone:'Professional',before:'Hi, I just wanted to ask if maybe you have had the chance to look through the document I sent last week because we need it soon.',after:'Hi, have you had a chance to review the document I sent last week? We’ll need your feedback soon. Thank you.',lesson:'A direct request makes the deadline easier to understand.'},
-{label:'Group chat',context:'work',mode:'rewrite',tone:'Office Groupchat',before:'Hello everyone, please be informed that our meeting which should have taken place this afternoon will no longer be happening due to some scheduling issues.',after:'Hey team, quick heads-up: this afternoon’s meeting is off because of a scheduling conflict.',lesson:'Less formal wording suits a team chat.'},
-{label:'Social post',context:'social',mode:'rewrite',tone:'Conversational',before:'I have been doing a lot of thinking about this project and I am very happy that I can finally tell everyone that it is ready.',after:'I’ve been thinking about this project a lot, and I’m so happy to finally share the news: it’s ready!',lesson:'Shorter sentences give the announcement more energy.'},
-{label:'Article',context:'article',mode:'rewrite',tone:'Concise',before:'It is important to mention that one of the reasons why many small businesses struggle to reach their customers is because they do not have a clear message.',after:'Many small businesses struggle to reach customers because their message isn’t clear.',lesson:'Remove filler to bring the main idea forward.'},
+{label:'Work email',context:'email',mode:'rewrite',tone:"Work email",before:'Hi, I just wanted to ask if maybe you have had the chance to look through the document I sent last week because we need it soon.',after:'Hi, have you had a chance to review the document I sent last week? We’ll need your feedback soon. Thank you.',lesson:'A direct request makes the deadline easier to understand.'},
+{label:'Group chat',context:'work',mode:'rewrite',tone:"Group chat",before:'Hello everyone, please be informed that our meeting which should have taken place this afternoon will no longer be happening due to some scheduling issues.',after:'Hey team, quick heads-up: this afternoon’s meeting is off because of a scheduling conflict.',lesson:'Less formal wording suits a team chat.'},
+{label:'Social post',context:'social',mode:'rewrite',tone:"Social post",before:'I have been doing a lot of thinking about this project and I am very happy that I can finally tell everyone that it is ready.',after:'I’ve been thinking about this project a lot, and I’m so happy to finally share the news: it’s ready!',lesson:'Shorter sentences give the announcement more energy.'},
+{label:'Article',context:'article',mode:'rewrite',tone:"Article",before:'It is important to mention that one of the reasons why many small businesses struggle to reach their customers is because they do not have a clear message.',after:'Many small businesses struggle to reach customers because their message isn’t clear.',lesson:'Remove filler to bring the main idea forward.'},
 {label:'Academic',context:'article',mode:'rewrite',tone:'Academic',before:'The results kind of show that people who got more time to study did better on the test, but we still need to look into why.',after:'The results suggest that participants with more study time performed better on the test, although further investigation is needed to explain this relationship.',lesson:'Use precise wording while retaining uncertainty.'},
-{label:'Customer reply',context:'email',mode:'rewrite',tone:'Friendly',before:'We got your message about the problem with your order and we are trying to see what happened so please wait for our feedback on this.',after:'Thanks for letting us know about the issue with your order. We’re looking into what happened and will get back to you.',lesson:'Acknowledge the customer before explaining the next step.'},
-{label:'Sales copy',context:'general',mode:'rewrite',tone:'Sales-focused',before:'Our service is for people who have a lot of work to do and want to be able to spend less time doing repetitive tasks every day.',after:'Spend less time on repetitive daily tasks and more time on the work that matters. Our service helps busy people get there.',lesson:'Lead with the benefit rather than a long description.'}
+{label:'Customer reply',context:'email',mode:'rewrite',tone:"Customer reply",before:'We got your message about the problem with your order and we are trying to see what happened so please wait for our feedback on this.',after:'Thanks for letting us know about the issue with your order. We’re looking into what happened and will get back to you.',lesson:'Acknowledge the customer before explaining the next step.'},
+{label:'Sales copy',context:'general',mode:'rewrite',tone:"Sales copy",before:'Our service is for people who have a lot of work to do and want to be able to spend less time doing repetitive tasks every day.',after:'Spend less time on repetitive daily tasks and more time on the work that matters. Our service helps busy people get there.',lesson:'Lead with the benefit rather than a long description.'}
 ];
 let selectedExample=0;
 const exampleButtons=[];
@@ -190,7 +196,8 @@ $('privacyDialog').addEventListener('cancel',e=>{if(!termsChoice)e.preventDefaul
 let showAllCorrections=false;
 let prefs=FMDReview.loadPreferences(storage),mode='correct',tone=prefs.tone,busy=false,history=[],last=null,revision=0,activeController=null,showingChanges=false;
 const prefSelect=$('preferredTone');
-tones.forEach(t=>{const opt=document.createElement('option');opt.value=t;opt.textContent=t;prefSelect.append(opt)});
+const exampleStyles=examples.filter(e=>e.mode==='rewrite').map(e=>e.tone);
+['Natural',...exampleStyles,...tones.filter(t=>t!=='Natural'&&!exampleStyles.includes(t))].forEach(t=>{const opt=document.createElement('option');opt.value=t;opt.textContent=t;prefSelect.append(opt)});
 
 const wordCount=s=>s.trim()?s.trim().split(/\s+/u).length:0;
 function status(msg,error=false){$('status').textContent=msg;$('status').classList.toggle('error',error)}

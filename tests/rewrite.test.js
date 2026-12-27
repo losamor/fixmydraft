@@ -106,7 +106,7 @@ assert.equal(parseEdit('{"result":',text),null);
 });
 test('every rewrite style accepts every compatible output language; precisely distinguishes rewriting from grammar',async(t)=>{
 const original=globalThis.fetch;t.after(()=>globalThis.fetch=original);
-const tones=['Natural','Formal','Friendly','Academic','Professional','Persuasive','Conversational','Concise','Creative','Sales-focused','Olde English','Office Groupchat'];
+const tones=['Natural','Formal','Friendly','Academic','Professional','Persuasive','Conversational','Concise','Creative','Sales-focused','Olde English','Office Groupchat',"Work email","Group chat","Social post","Article","Customer reply","Sales copy"];
 let calls=0;
 globalThis.fetch=async(url,opts)=>{calls++;const p=JSON.parse(opts.body);const system=url.includes('googleapis')?p.systemInstruction.parts[0].text:p.messages[0].content;assert.match(system,/Rewrite for improved clarity, flow/);assert.match(system,/Writing context: Work message/);assert.match(system,/avoid introducing or replace these phrases/);return url.includes('googleapis')?Response.json({candidates:[{finishReason:'STOP',content:{parts:[{text:'{"result":"edited","tip":null}'}]}}]}):Response.json({choices:[{message:{content:'{"result":"edited","tip":null}'},finish_reason:'stop'}]})};
 for(const tone of tones)for(const language of ['en','es','fr','it','de','pt','ru']){
@@ -114,7 +114,7 @@ if(tone==='Olde English'&&language!=='en')continue;
 const params={...body,mode:'rewrite',tone,language,context:'work',variant:'us',avoid:'synergy'};
 for(const request of [req(params),eligibleReq(params)])assert.equal((await onRequest({request,env:dual})).status,200);
 }
-assert.equal(calls,156);
+assert.equal(calls,240);
 });
 test('rejects invalid preferences before contacting APIs',async()=>{
 for(const params of [{context:'invalid'},{variant:'whatever'},{avoid:'x'.repeat(501)},{avoid:['bad']}])assert.equal((await onRequest({request:req({...body,...params}),env:dual})).status,400)
