@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {onRequest} from '../functions/api/rewrite.js';
+import {onRequest,parseEdit} from '../functions/api/rewrite.js';
 function req(body,opts={}) {return new Request('https://light-ai.example/api/rewrite',{method:'POST',headers:{'Content-Type':'application/json',...opts.headers},body:JSON.stringify(body)})}
 const body={text:'We was happy to see everyone at the meeting yesterday because the team have worked very hard on the new project.',mode:'correct',tone:'Natural'};
 test('rejects missing key, invalid input and cross-origin requests',async()=>{
@@ -13,7 +13,7 @@ assert.equal((await onRequest({request:new Request('https://light-ai.example/api
 test('server sends key only to Groq and returns edited text',async(t)=>{
 const original=globalThis.fetch;t.after(()=>globalThis.fetch=original);
 globalThis.fetch=async(url,options)=>{assert.equal(url,'https://api.groq.com/openai/v1/chat/completions');assert.equal(options.headers.Authorization,'Bearer test-key');const parsed=JSON.parse(options.body);assert.equal(parsed.model,'openai/gpt-oss-20b');assert.equal(parsed.messages[1].content,body.text);assert.match(parsed.messages[0].content,/delve/);return Response.json({choices:[{message:{content:'We were happy.'},finish_reason:'stop'}]})};
-const res=await onRequest({request:req(body),env:{GROQ_API_KEY:'test-key'}});assert.equal(res.status,200);assert.deepEqual(await res.json(),{result:'We were happy.',provider:'Groq'});
+const res=await onRequest({request:req(body),env:{GROQ_API_KEY:'test-key'}});assert.equal(res.status,200);assert.deepEqual(await res.json(),{result:'We were happy.',tip:null,provider:'Groq'});
 });
 test('handles rate limits and truncation',async(t)=>{
 const original=globalThis.fetch;t.after(()=>globalThis.fetch=original);
@@ -38,13 +38,13 @@ const data=JSON.parse(options.body);assert.equal(data.contents[0].parts[0].text,
 return Response.json({candidates:[{finishReason:'STOP',content:{parts:[{text:'hidden thought',thought:true},{text:'Edited draft'}]}}]});
 };
 const res=await onRequest({request:eligibleReq(body),env:dual});
-assert.deepEqual(await res.json(),{result:'Edited draft',provider:'Gemini'});
+assert.deepEqual(await res.json(),{result:'Edited draft',tip:null,provider:'Gemini'});
 });
 test('Groq fallback for Gemini rate limits and service failures',async(t)=>{
 const original=globalThis.fetch;t.after(()=>globalThis.fetch=original);
 for(const status of [429,503,403]){
 let calls=[];globalThis.fetch=async(url)=>{calls.push(url);return url.includes('googleapis')?Response.json({error:{}},{status}):Response.json({choices:[{message:{content:'Fallback result'},finish_reason:'stop'}]})};
-const res=await onRequest({request:eligibleReq(body),env:dual});assert.equal(res.status,200);assert.deepEqual(await res.json(),{result:'Fallback result',provider:'Groq'});assert.equal(calls.length,2);
+const res=await onRequest({request:eligibleReq(body),env:dual});assert.equal(res.status,200);assert.deepEqual(await res.json(),{result:'Fallback result',tip:null,provider:'Groq'});assert.equal(calls.length,2);
 }
 });
 test('No Gemini without adult professional opt-in and eligible region',async(t)=>{
@@ -89,4 +89,41 @@ for(const data of [{...body,language:'xx'},{...body,language:'__proto__'},{...bo
 assert.equal((await onRequest({request:req(data),env:dual})).status,400);
 }
 assert.equal(calls,0);
+});
+test('tips are grounded in changed source and result excerpts and use one request',async(t)=>{
+const original=globalThis.fetch;t.after(()=>globalThis.fetch=original);
+const text='The documents was ready yesterday and the team have confirmed that the remaining project details are accurate and ready to share.';
+const edited=text.replace('documents was','documents were');
+const tip={category:'subject–verb agreement',before:'The documents was ready',after:'The documents were ready',explanation:'Use “were” with the plural subject “documents”.'};
+let calls=0;
+globalThis.fetch=async(url,opts)=>{calls++;const p=JSON.parse(opts.body);assert.equal(p.response_format.type,'json_object');assert.match(p.messages[0].content,/objectively incorrect/);assert.match(p.messages[0].content,/return a single JSON object/i);assert.match(p.messages[0].content,/British English/);assert.match(p.messages[0].content,/Writing context: Email/);assert.match(p.messages[0].content,/do not replace correct wording/i);return Response.json({choices:[{message:{content:JSON.stringify({result:edited,tip})},finish_reason:'stop'}]})};
+const res=await onRequest({request:req({...body,text,context:'email',variant:'uk',avoid:'synergy'}),env:dual});
+assert.deepEqual(await res.json(),{result:edited,tip,provider:'Groq'});assert.equal(calls,1);
+assert.equal(parseEdit(JSON.stringify({result:text,tip}),text).tip,null);
+assert.equal(parseEdit(JSON.stringify({result:edited,tip:{...tip,before:'not present'}}),text).tip,null);
+assert.equal(parseEdit(JSON.stringify({result:edited,tip:{...tip,category:'style'}}),text).tip,null);
+assert.equal(parseEdit('{"result":',text),null);
+});
+test('every rewrite style accepts every compatible output language; precisely distinguishes rewriting from grammar',async(t)=>{
+const original=globalThis.fetch;t.after(()=>globalThis.fetch=original);
+const tones=['Natural','Formal','Friendly','Academic','Professional','Persuasive','Conversational','Concise','Creative','Sales-focused','Olde English','Office Groupchat'];
+let calls=0;
+globalThis.fetch=async(url,opts)=>{calls++;const p=JSON.parse(opts.body);const system=url.includes('googleapis')?p.systemInstruction.parts[0].text:p.messages[0].content;assert.match(system,/Rewrite for improved clarity, flow/);assert.match(system,/Writing context: Work message/);assert.match(system,/avoid introducing or replace these phrases/);return url.includes('googleapis')?Response.json({candidates:[{finishReason:'STOP',content:{parts:[{text:'{"result":"edited","tip":null}'}]}}]}):Response.json({choices:[{message:{content:'{"result":"edited","tip":null}'},finish_reason:'stop'}]})};
+for(const tone of tones)for(const language of ['en','es','fr','it','de','pt','ru']){
+if(tone==='Olde English'&&language!=='en')continue;
+const params={...body,mode:'rewrite',tone,language,context:'work',variant:'us',avoid:'synergy'};
+for(const request of [req(params),eligibleReq(params)])assert.equal((await onRequest({request,env:dual})).status,200);
+}
+assert.equal(calls,156);
+});
+test('rejects invalid preferences before contacting APIs',async()=>{
+for(const params of [{context:'invalid'},{variant:'whatever'},{avoid:'x'.repeat(501)},{avoid:['bad']}])assert.equal((await onRequest({request:req({...body,...params}),env:dual})).status,400)
+});
+test('notes returned only when anchored to actual source and output',()=>{
+const original='The documents was ready. I didnt send the message.';
+const result='The documents were ready. I didn’t send the message.';
+const valid={category:'punctuation',before:'I didnt send',after:'I didn’t send',explanation:'Use an apostrophe to mark the missing letters in a contraction.'};
+const fake={...valid,before:'Never happened'};
+const parsed=parseEdit(JSON.stringify({result,tip:null,notes:[valid,fake]}),original);
+assert.deepEqual(parsed.notes,[valid]);assert.equal(parsed.tip,null);
 });
