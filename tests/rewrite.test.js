@@ -127,3 +127,12 @@ const fake={...valid,before:'Never happened'};
 const parsed=parseEdit(JSON.stringify({result,tip:null,notes:[valid,fake]}),original);
 assert.deepEqual(parsed.notes,[valid]);assert.equal(parsed.tip,null);
 });
+test('both providers receive proofreading-specific instructions and preserve source language; proofread accepts additional notes in same call',async(t)=>{
+ const originalFetch=globalThis.fetch;t.after(()=>globalThis.fetch=originalFetch);
+ const pairs=[['We was here','We were here'],['They was there','They were there'],['The team have finished','The team has finished'],['The documents was ready','The documents were ready'],['The plan are clear','The plan is clear'],['We has a plan','We have a plan'],['It is is done','It is done']];
+ const original=pairs.map(p=>p[0]).join('. ')+'.';const result=pairs.map(p=>p[1]).join('. ')+'.';
+ const notes=pairs.map(([before,after])=>({before,after,category:'grammar',explanation:'Correct the grammatical error in this phrase.'}));let calls=0;
+ globalThis.fetch=async(url,opts)=>{calls++;const p=JSON.parse(opts.body),system=url.includes('googleapis')?p.systemInstruction.parts[0].text:p.messages[0].content;assert.match(system,/careful final proofread, not a rewrite/);assert.match(system,/Keep the original language/);assert.match(system,/British English/);assert.match(system,/up to 30 other/);assert.doesNotMatch(system,/Write the entire edited result in French/);const content=JSON.stringify({result,tip:null,notes});return url.includes('googleapis')?Response.json({candidates:[{finishReason:'STOP',content:{parts:[{text:content}]}}]}):Response.json({choices:[{message:{content},finish_reason:'stop'}]})};
+ const params={...body,text:original,mode:'proofread',language:'fr',variant:'uk'};for(const request of [req(params),eligibleReq(params)]){const r=await onRequest({request,env:dual});assert.equal(r.status,200);assert.equal((await r.json()).notes.length,7)}assert.equal(calls,2);
+ assert.equal(parseEdit(JSON.stringify({result,tip:null,notes}),original).notes.length,4)
+});

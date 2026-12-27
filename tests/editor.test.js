@@ -96,3 +96,35 @@ test('every example has a matching editor option that sends the correct style to
    await e.run.click();assert.equal(h.requests.at(-1).body.mode,i===0?'correct':'rewrite');if(i>0)assert.equal(h.requests.at(-1).body.tone,style);
  }
 });
+test('proofread opens marked text, preserves language choice and outer whitespace, shows every correction and copies clean result',async()=>{
+ const h=harness(),e=h.els;const before='We was here. They was there. The team have finished. The documents was ready. The plan are clear. We has a plan. It is is done.';
+ const after='We were here. They were there. The team has finished. The documents were ready. The plan is clear. We have a plan. It is done.';
+ e.language.value='fr';e.language.dispatch('change');e.input.value='  '+before+'\n';e.input.dispatch('input');e.proofread.click();
+ assert.equal(e.language.disabled,true);assert.equal(e.tones.hidden,true);assert.equal(e.runLabel.textContent,'Proofread draft');
+ h.respond(()=>success(after,null));await e.run.click();assert.equal(h.requests[0].body.mode,'proofread');
+ assert.equal(e.changeView.hidden,false);assert.equal(e.output.hidden,true);assert.equal(e.improvementTitle.textContent,'Review suggested corrections');assert.ok(e.correctionList.children.length>6);assert.equal(e.moreCorrections.hidden,true);
+ assert.equal(e.output.value,'  '+before+'\n');assert.equal(e.copy.disabled,true);assert.equal(e.packButton.disabled,true);assert.equal(e.applyProof.disabled,true);await e.copy.click();assert.equal(h.copied,'');e.acceptRemaining.click();assert.equal(e.applyProof.disabled,false);assert.equal(e.output.value,'  '+before+'\n');e.applyProof.click();assert.equal(e.output.value,'  '+after+'\n');await e.copy.click();assert.equal(h.copied,'  '+after+'\n');assert.equal(e.output.hidden,false);
+ e.rewrite.click();assert.equal(e.language.disabled,false);assert.equal(e.language.value,'fr');e.input.value=before+' New words.';e.input.dispatch('input');assert.equal(e.improvementReview.hidden,true)
+});
+test('proofread with no changes shows an honest result and no invented tip',async()=>{
+ const h=harness(),e=h.els;e.input.value=draft;e.input.dispatch('input');e.proofread.click();h.respond(()=>success(draft,null));await e.run.click();assert.equal(e.improvementTitle.textContent,'No corrections found');assert.equal(e.changeView.hidden,true);assert.equal(e.tip.hidden,true)
+});
+test('editor and guide share identical frame CSS',()=>{
+ const guide=fs.readFileSync(new URL('../public/how-to-use/index.html',import.meta.url),'utf8');
+ const frame=s=>s.match(/\/\* Shared page frame[^]*?<\/style>/)[0];assert.equal(frame(html),frame(guide))
+});
+
+test('proofreading applies only accepted suggestions and keeps rejected text; decisions can be reversed before applying',async()=>{
+ const h=harness(),e=h.els;
+ const source='We was ready to leave the office early yesterday, but we didnt know whether the documents was ready to share with the team.';
+ const proposed='We were ready to leave the office early yesterday, but we didn’t know whether the documents were ready to share with the team.';
+ e.input.value=source;e.input.dispatch('input');e.proofread.click();h.respond(()=>success(proposed,null));await e.run.click();
+ assert.equal(e.correctionList.children.length,3);assert.equal(e.applyProof.disabled,true);assert.equal(e.useResult.disabled,true);assert.equal(e.output.value,source);
+ const actions=e.correctionList.children.map(row=>row.children.at(-1).children);
+ actions[0][0].click();actions[1][0].click();actions[1][1].click();assert.match(e.proofProgress.textContent,/1 accepted · 1 rejected · 1 to review/);
+ assert.equal(e.applyProof.disabled,true);e.rejectRemaining.click();assert.equal(e.applyProof.disabled,false);assert.equal(e.input.value,source);assert.equal(e.output.value,source);e.applyProof.click();
+ const expected=source.replace('We was','We were');assert.equal(e.output.value,expected);assert.equal(e.input.value,source);assert.equal(e.copy.disabled,false);assert.equal(e.improvementTitle.textContent,'Proofreading complete');
+ await e.copy.click();assert.equal(h.copied,expected);e.packButton.click();e.downloadText.click();assert.equal(await h.downloads.at(-1).text(),expected);assert.equal(h.requests.length,1);
+ e.undo.click();assert.equal(e.output.value,source);assert.equal(e.copy.disabled,true);assert.equal(e.applyProof.disabled,false);
+ e.correctionList.children[0].children.at(-1).children[1].click();e.applyProof.click();assert.equal(e.output.value,source);assert.equal(e.copy.disabled,false)
+});

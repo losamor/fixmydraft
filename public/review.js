@@ -57,6 +57,22 @@
     }
     return changes;
   }
+  // A stable, lossless decision plan, one choice per contiguous change group.
+  function proofPlan(before,after){
+    const ops=diff(before,after),plan=[];let index=0;
+    for(let i=0;i<ops.length;i++){
+      if(ops[i].type==='equal'){plan.push({type:'equal',text:ops[i].text});continue}
+      let removed='',added='';
+      while(i<ops.length&&ops[i].type!=='equal'){
+        if(ops[i].type==='removed')removed+=ops[i].text;else added+=ops[i].text;i++;
+      }
+      plan.push({type:'change',index:index++,removed,added});i--;
+    }
+    return plan;
+  }
+  function applyProofPlan(plan,decisions){
+    return plan.map(part=>part.type==='equal'?part.text:decisions[part.index]==='accepted'?part.added:part.removed).join('');
+  }
   // Narrow, evidence-based rules supplement AI tips when the model gives none.
   function explain(change){
     const old=change.removed.trim(),fresh=change.added.trim(),a=old.toLowerCase(),b=fresh.toLowerCase();
@@ -84,5 +100,5 @@
     for(const change of summarize(before,after)){const note=explain(change);if(note)return note}
     return null;
   }
-  root.FMDReview={diff,summarize,explain,teachingTip,validatePreferences,loadPreferences,savePreferences,defaults,languages,tones,contexts,variants,key};
+  root.FMDReview={diff,summarize,proofPlan,applyProofPlan,explain,teachingTip,validatePreferences,loadPreferences,savePreferences,defaults,languages,tones,contexts,variants,key};
 })(globalThis);

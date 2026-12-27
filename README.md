@@ -50,3 +50,9 @@ Primary #CE8147, accent #5C9EAD, background #FEF9EF. Logo, favicon, guide, edito
 
 ## V11 — Matched examples and filters
 All eight showcase examples now map directly to editor controls (Grammar uses Fix grammar; seven other example labels are exact Rewrite styles). Six format-specific styles have been added to both provider prompts and local preference validation. All 12 previous styles remain available, for 18 Rewrite styles total. Primary buttons use white text. No API key or database changes.
+
+## V12 — Proofread and shared frame
+Proofread checks the original language for grammatical, spelling, punctuation, consistency and typographical errors, with unchanged text preserved. It opens a marked-up draft and report by default, includes up to 30 validated AI notes plus the writing tip in the same API request, and lists every actual diff group even when no explanation is returned. Copy and Draft Pack use clean text. The guide and editor share the same frame dimensions and scrollbar gutter.
+
+## V13 — Approval-based proofreading
+Proofread now creates a lossless decision plan from the original and suggested text. Every change must be accepted or rejected before applying. Bulk controls affect only pending choices. No proposed edits enter the clean output or Draft Pack before confirmation. Applied output is composed locally from accepted changes, with no additional API request. Rejected edits preserve their original text; undo can restore the pending review.
