@@ -41,3 +41,9 @@ Extends V6 in place: updated hero, optional writing context, saved local prefere
 
 ## V8 — Visible coaching
 Every completed, current edit opens a review below the editor showing actual removed and added text. Grammar and Rewrite have distinct labels. The same AI request returns an optional tip and up to four anchored correction notes; common English corrections also receive conservative local explanations if the model omits them. No additional API calls. Unchanged results show no invented tips; input changes and failed requests remove stale reviews. Deploy frontend and API together.
+
+## V9 — Editorial workspace and example gallery
+Homepage displays eight static illustrative examples with precise before/after highlighting. Use a sample to load it and set its mode, language, context and tone. Tone now uses a dropdown for Rewrite. The first-visit terms dialog records standard editing or an explicit adult professional-mode choice locally; Terms & privacy allows changing the choice. Standard editing does not opt into Google free-tier processing. The existing backend region and provider checks are unchanged. These concise terms are not a substitute for an owner-reviewed privacy policy or legal compliance assessment. No database migration or key changes are required.
+
+## V10 — Brand palette
+Primary #CE8147, accent #5C9EAD, background #FEF9EF. Logo, favicon, guide, editor, terms and Draft Pack colors updated. Darker text tones support readability; red/green correction indicators retain their meaning. No functionality or backend changes.

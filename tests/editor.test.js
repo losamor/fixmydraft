@@ -19,7 +19,7 @@ class Element{
   get options(){return this.children}
   get selectedOptions(){return this.children.filter(c=>c.value===this.value)}
 }
-function harness(store=new Map()){
+function harness(store=new Map([['fix-my-draft-terms-v1','standard']])){
  const els={};for(const match of html.matchAll(/<([\w-]+)[^>]*\bid="([^"]+)"[^>]*>/g)){els[match[2]]=new Element(match[1])}
  for(const id of ['language','context','variant']){const select=html.match(new RegExp('<select id="'+id+'"[^>]*>([\\s\\S]*?)</select>'))[1];for(const m of select.matchAll(/<option value="([^"]+)">([^<]+)<\/option>/g)){const o=new Element('option');o.value=m[1];o.textContent=m[2];els[id].append(o)}}
  const localStorage={getItem:k=>store.get(k),setItem:(k,v)=>store.set(k,v)};
@@ -71,4 +71,18 @@ test('review visible by default and teaches actual correction even if provider o
 test('unchanged result has no fabricated teaching tip and rewrite labels changes honestly',async()=>{
  const h=harness(),e=h.els;e.input.value=draft;e.input.dispatch('input');h.respond(()=>success(draft,null));await e.run.click();assert.equal(e.improvementReview.hidden,false);assert.equal(e.improvementTitle.textContent,'Your draft looks good');assert.equal(e.tip.hidden,true);assert.equal(e.correctionList.children.length,0);
  e.rewrite.click();h.respond(()=>success(fixed,null));await e.run.click();assert.equal(e.improvementTitle.textContent,'What changed');assert.match(e.improvementSummary.textContent,/not necessarily grammar errors/);
+});
+
+test('first visit requires terms; standard and optional professional mode are saved and reversible',async()=>{
+ const h=harness(new Map()),e=h.els;assert.equal(e.privacyDialog.open,true);assert.equal(e.closePrivacy.hidden,true);
+ e.input.value=draft;e.input.dispatch('input');await e.run.click();assert.equal(h.requests.length,0);
+ e.acceptTerms.click();assert.equal(e.privacyDialog.open,false);assert.equal(h.store.get('fix-my-draft-terms-v1'),'standard');
+ h.respond(()=>success());await e.run.click();assert.equal(h.requests[0].body.geminiProfessional,false);
+ e.privacyButton.click();assert.equal(e.privacyDialog.open,true);e.acceptWork.click();await e.run.click();assert.equal(h.requests.at(-1).body.geminiProfessional,true);
+ const again=harness(h.store);assert.equal(again.els.privacyDialog.open,undefined);again.els.privacyButton.click();again.els.acceptTerms.click();assert.equal(h.store.get('fix-my-draft-terms-v1'),'standard');
+});
+test('all eight examples are selectable and load distinct full-length drafts with matching mode and tone',async()=>{
+ const h=harness(),e=h.els;assert.equal(e.exampleTabs.children.length,8);const seen=new Set();
+ for(const button of e.exampleTabs.children){button.click();e.example.click();assert.ok(e.input.value.trim().split(/\s+/).length>=20);seen.add(e.input.value);assert.ok(e.sampleBefore.children.length);assert.ok(e.sampleAfter.children.length)}
+ assert.equal(seen.size,8);assert.equal(h.requests.length,0);assert.equal(e.preferredTone.value,'Sales-focused');
 });
