@@ -25,10 +25,22 @@ const tipCategories=new Set(['tense consistency','subject–verb agreement','sin
 const response = (data, status=200, extra={}) => new Response(JSON.stringify(data), {
   status, headers:{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff',...extra}
 });
-export async function onRequest({request, env}) {
-  if(request.method!=='POST') return response({error:'Method not allowed.'},405,{'Allow':'POST'});
+// Only the packaged extension and explicitly configured store IDs are allowed.
+const devExtensionId='elakhcccinbmcbpcfpmkhffjkefjmnfd';
+export async function onRequest(context) {
+  const {request,env}=context;
   const origin=request.headers.get('Origin');
-  if(origin && origin!==new URL(request.url).origin) return response({error:'Cross-origin requests are not allowed.'},403);
+  const extensionIds=new Set([devExtensionId,...String(env.FMD_EXTENSION_IDS||'').split(',').map(s=>s.trim()).filter(s=>/^[a-p]{32}$/.test(s))]);
+  const extensionOrigin=origin?.startsWith('chrome-extension://')&&extensionIds.has(origin.slice('chrome-extension://'.length));
+  if(origin&&origin!==new URL(request.url).origin&&!extensionOrigin)return response({error:'Cross-origin requests are not allowed.'},403);
+  const cors=extensionOrigin?{'Access-Control-Allow-Origin':origin,'Access-Control-Allow-Methods':'POST, OPTIONS','Access-Control-Allow-Headers':'Content-Type','Vary':'Origin'}:{};
+  if(request.method==='OPTIONS'&&extensionOrigin)return new Response(null,{status:204,headers:cors});
+  const result=await rewriteRequest(context);
+  for(const [k,v] of Object.entries(cors))result.headers.set(k,v);
+  return result;
+}
+async function rewriteRequest({request, env}) {
+  if(request.method!=='POST') return response({error:'Method not allowed.'},405,{'Allow':'POST'});
   if(!request.headers.get('Content-Type')?.toLowerCase().startsWith('application/json')) return response({error:'Use application/json.'},415);
   if(Number(request.headers.get('Content-Length'))>100000) return response({error:'Request is too large.'},413);
   let data;
